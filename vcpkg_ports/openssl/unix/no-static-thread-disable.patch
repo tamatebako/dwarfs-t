@@ -1,0 +1,28 @@
+From: tamatebako
+Subject: Do not let LDFLAGS "-static" disable threads in archive-only builds
+
+Configure's full-static-binary heuristic fires whenever LDFLAGS contains
+"-static" and disables threads (and pic) outright. Build systems that add
+"-static" for CRT-static packaging (vcpkg static triplets) build OpenSSL
+no-shared: nothing is ever linked with LDFLAGS, yet the heuristic still
+fires and produces a libcrypto with no-op locks and non-atomic refcounts
+that corrupts the heap under concurrent use (tamatebako/tebako#1152).
+
+--- a/Configure
++++ b/Configure
+@@ -1531,9 +1531,14 @@
+         unless file_name_is_absolute($config{prefix});
+ }
+ 
+ if (grep { $_ =~ /(?:^|\s)-static(?:\s|$)/ } @{$config{LDFLAGS}}) {
+-    disable('static', 'pic', 'threads');
++    # Archive-only (no-shared) builds link nothing with LDFLAGS, so a
++    # "-static" there must not read as "fully static binary": build
++    # systems that add it for CRT-static packaging (vcpkg static
++    # triplets) would otherwise get a threadless libcrypto — no-op
++    # locks, non-atomic refcounts, heap corruption under concurrency.
++    disable('static', 'pic', 'threads') unless $disabled{shared};
+ }
+ 
+ # Allow overriding the build file name
+ $config{build_file} = env('BUILDFILE') || $target{build_file} || "Makefile";

@@ -5,6 +5,9 @@
     "Uses local overlay ports that fetch from upstream repositories:",
     "- vcpkg_ports/jemalloc: Port that fetches from https://github.com/tamatebako/jemalloc v5.5.0",
     "- vcpkg_ports/dwarfs: Port for DwarFS library (builds from local source)",
+    "- vcpkg_ports/openssl: Registry port + a Configure patch that keeps threads",
+    "  enabled for CRT-static triplets (the LDFLAGS \"-static\" heuristic would",
+    "  otherwise build a threadless libcrypto — tamatebako/tebako#1152)",
     "Note: tamatebako/jemalloc is not a full vcpkg registry (no versions/baseline.json),",
     "so we use an overlay port instead of a git registry"
   ],
